@@ -414,6 +414,82 @@ function typeQ(){
 nav(); updProg(); run();
 </script>
 
+<style id="dt-lock-css">
+.dtlk{opacity:.5}
+#dtLockLine{margin:8px 0 4px;font-size:14px;color:#5F6F61}#dtLockLine.all{color:#1B5E20;font-weight:700}
+#dtToast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:9997;background:#1F2937;color:#fff;padding:12px 16px;border-radius:14px;font:15px system-ui,sans-serif;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center}
+#dtUpd{position:fixed;right:10px;bottom:46px;z-index:9997;background:#F2C94C;color:#3D2E00;border:0;border-radius:999px;padding:10px 16px;font:700 15px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer}
+.dtnext{text-align:center;margin:14px 0}.dtnext button,#dtMark button{font:700 16px system-ui,sans-serif;padding:12px 18px;border:0;border-radius:12px;background:#2E7D32;color:#fff;cursor:pointer}
+#dtMark{text-align:center;margin:14px 0}#dtMark button[disabled]{opacity:.45;cursor:default}
+</style>
+<script>
+/* D&T: khoá từng bài + tự cập nhật (Lớp 6) */
+(function(){
+ var C={"sel": "[data-m]", "attr": "data-m", "store": "dt_vocab_citylife_lock", "curVar": "curMode", "bar": "modes"}, VER="20261212";
+ function q(s,r){return (r||document).querySelector(s)} function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+ function gs(k){try{return localStorage.getItem(k)}catch(e){return null}} function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+ var EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+ function plain(t){return String(t).replace(EMO,'').replace(/[✔✓]/g,'').replace(/^\s*\d+\.\s*/,'').replace(/\s+/g,' ').trim()}
+ var ORDER=[],NAME={};qa(C.sel,document.getElementById(C.bar)).forEach(function(b){var k=b.getAttribute(C.attr);ORDER.push(k);NAME[k]=plain(b.textContent)});
+ // ---- tiến độ ----
+ var P={};
+ if(C.store){try{P=JSON.parse(gs(C.store)||'{}')||{}}catch(e){P={}}}
+ function sync(){if(!C.store){ORDER.forEach(function(k){if(window.DONE&&DONE[k])P[k]=1})}else ss(C.store,JSON.stringify(P))}
+ (function(){var att={};try{att=JSON.parse(gs('dt6_att')||'{}')||{}}catch(e){}var web="Từ vựng City Life";ORDER.forEach(function(k){if(att[web+' – '+NAME[k]])P[k]=1});sync()})();
+ function done(k){return !!P[k]} function allDone(){return ORDER.every(done)}
+ function cur(){for(var i=0;i<ORDER.length;i++)if(!P[ORDER[i]])return ORDER[i];return null}
+ function allowed(k){return allDone()||k===cur()}
+ function active(){return window[C.curVar]}
+ var INT=false;
+ // ---- vẽ thanh bài ----
+ var bar=document.getElementById(C.bar);var line=document.createElement('div');line.id='dtLockLine';bar.parentNode.insertBefore(line,bar.nextSibling);
+ function deco(){var all=allDone(),c=cur();qa(C.sel,bar).forEach(function(b){var k=b.getAttribute(C.attr);var lk=!all&&k!==c;b.classList.toggle('dtlk',lk);
+   qa('.dtl',b).forEach(function(x){x.remove()});if(C.store&&done(k)){var t=document.createElement('span');t.className='dtl';t.textContent=' ✓';b.appendChild(t)}
+   if(lk){var l=document.createElement('span');l.className='dtl';l.textContent=' 🔒';b.appendChild(l)}});
+  line.className=all?'all':'';line.textContent=all?'⭐ Em đã xong hết! Giờ em mở lại bài nào cũng được.':'🔒 Em làm lần lượt từng bài. Xong hết thì được mở lại các bài để ôn.'}
+ var _nav=window.nav;window.nav=function(){_nav.apply(this,arguments);deco()};
+ var tt=null;function toast(m){var d=q('#dtToast');if(!d){d=document.createElement('div');d.id='dtToast';document.body.appendChild(d)}d.textContent=m;d.hidden=false;clearTimeout(tt);tt=setTimeout(function(){d.hidden=true},2600)}
+ // chạm bài khoá: kiểm tra tiến độ ngay lúc bấm
+ document.addEventListener('click',function(e){var b=e.target.closest(C.sel);if(!b||!bar.contains(b))return;sync();var k=b.getAttribute(C.attr);
+  if(!allowed(k)){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toast(done(k)?'Bài này em làm rồi. Làm xong hết thì mới mở lại để ôn nhé.':'Em làm xong bài “'+NAME[cur()]+'” trước nhé.');return}
+  INT=false;setTimeout(function(){history.replaceState(null,'','#'+k);mark()},0)},true);
+ document.addEventListener('input',function(e){if(q('#main').contains(e.target))INT=true},true);
+ document.addEventListener('click',function(e){if(q('#main').contains(e.target))INT=true},true);
+ function go(k){var b=q(C.sel.slice(0,-1)+'="'+k+'"]',bar);if(b)b.click()}
+ function nextBtn(k){var m=q('#main');if(!m||q('.dtnext',m))return;var i=ORDER.indexOf(k),nx=ORDER[i+1]||null;if(!nx)return;
+  var d=document.createElement('div');d.className='dtnext';var b=document.createElement('button');b.type='button';b.textContent='Sang bài tiếp → '+NAME[nx];b.onclick=function(){go(nx)};d.appendChild(b);m.appendChild(d)}
+ function hint(m){if(q('.dthint',m))return;var d=document.createElement('p');d.className='dthint';d.style.cssText='text-align:center;color:#B91C1C;font-weight:600';d.textContent='Cần đúng ngay lần đầu từ 70% để qua bài. Em làm lại nhé 💪';m.appendChild(d)}
+ function complete(k){if(!k||P[k])return;P[k]=1;if(!C.store&&window.DONE){DONE[k]=1;try{localStorage.setItem(KEY,JSON.stringify(DONE))}catch(e){}}sync();deco();INT=false;nextBtn(k)}
+ // ---- phát hiện xong bài ----
+ if(!C.store){var _md=window.markDone;window.markDone=function(k){_md.apply(this,arguments);sync();deco();if(ORDER.indexOf(k)>-1){INT=false;nextBtn(k)}}}
+ else{
+  new MutationObserver(function(){var k=active();if(done(k))return;var m=q('#main');
+   var e=q('.endbig',m);if(e){var t=((e.closest('.card')||m).textContent||'').match(/(\d+)\s*\/\s*(\d+)/);if(!t||+t[1]>=0.7*+t[2])complete(k);else hint(m);return}
+   if(qa('.fb.ok',m).some(function(x){return /Hoàn thành/.test(x.textContent)}))complete(k)}).observe(q('#main'),{childList:true,subtree:true});
+ }
+ // Học từ / Thẻ nhớ: nút xác nhận đã học xong
+ function mark(){var old=q('#dtMark');if(old)old.remove();if(!C.store)return;var k=active();if(k!=='learn'&&k!=='flash')return;if(done(k))return;
+  var d=document.createElement('div');d.id='dtMark';var b=document.createElement('button');b.type='button';d.appendChild(b);q('#main').parentNode.insertBefore(d,q('#main').nextSibling);
+  if(k==='learn'){b.textContent='✅ Em đã học xong danh sách từ';b.onclick=function(){d.remove();showDone(k)}}
+  else{var need=Math.min(20,(typeof pool==='function'?pool().length:20)),seen=0;b.disabled=true;var upd=function(){b.textContent=seen>=need?'✅ Em đã học xong thẻ nhớ':'Lật và trả lời '+need+' thẻ để qua bài ('+Math.min(seen,need)+'/'+need+')';b.disabled=seen<need};upd();
+   var mo=new MutationObserver(function(){if(active()!=='flash'){mo.disconnect();return}seen++;upd()});mo.observe(q('#main'),{childList:true});b.onclick=function(){mo.disconnect();d.remove();showDone(k)}}}
+ function showDone(k){var m=q('#main');var c=document.createElement('div');c.className='card center';c.innerHTML='<div class="endbig">🌟</div><h2>Hoàn thành: '+NAME[k]+'</h2>';m.innerHTML='';m.appendChild(c)}
+ // ---- mở đúng bài ----
+ sync();deco();
+ var want=(location.hash||'').slice(1);var start=(ORDER.indexOf(want)>-1&&allowed(want))?want:(cur()||(ORDER.indexOf(want)>-1?want:ORDER[0]));
+ if(active()!==start)go(start);else{history.replaceState(null,'','#'+start);mark()}
+ window.addEventListener('hashchange',function(){var k=location.hash.slice(1);if(ORDER.indexOf(k)<0||k===active())return;if(allowed(k))go(k);else{go(cur());toast('Em làm xong bài “'+NAME[cur()]+'” trước nhé.')}});
+ // ---- tự cập nhật ----
+ var nm=decodeURIComponent(location.pathname.split('/').pop()||'').replace(/\.html?$/i,'');var VF='ver_'+nm+'.txt';
+ function busy(){return INT&&!done(active())}
+ function check(){if(!nm)return;try{fetch(VF+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^\d{8}[a-z]?$/.test(v)||v<=VER)return;
+  var k='dtver_'+VF+'_'+v,url=location.pathname+'?v='+v+location.hash;
+  if(busy()){if(!q('#dtUpd')){var b=document.createElement('button');b.id='dtUpd';b.type='button';b.textContent='✨ Có bài mới – chạm để cập nhật';b.onclick=function(){try{sessionStorage.setItem(k,'1')}catch(e){}location.replace(url)};document.body.appendChild(b)}return}
+  var d=null;try{d=sessionStorage.getItem(k)}catch(e){}if(d)return;try{sessionStorage.setItem(k,'1')}catch(e){}location.replace(url)}).catch(function(){})}catch(e){}}
+ check();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
+ window.DT_LOCK={P:P,cur:cur,allDone:allDone,ver:VER,complete:complete};
+})();
+</script>
 <!-- D&T: gửi kết quả về Sheet (Lớp 6) -->
 <style>
 #dtName{position:fixed;left:10px;bottom:10px;z-index:9998;background:#1D3557;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer}
